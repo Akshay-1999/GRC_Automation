@@ -1,0 +1,7 @@
+# GRC Automation — gitignore
+.env
+reports/
+__pycache__/
+*.pyc
+.pytest_cache/
+test-results/
