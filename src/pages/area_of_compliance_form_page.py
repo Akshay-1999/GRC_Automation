@@ -206,16 +206,24 @@ class AreaOfComplianceFormPage:
             "Requirements", "Risks", "Standards"
         ]
 
-        # The links are directly visible next to "Add:"
-        rel_container = page.locator("text='Add:'").locator("..").first
-
+        # Search across the whole page or a broader container since "Add:" text might not be strictly formatted
         for rel in relationships:
             print(f"   [>>] Checking relationship: {rel}...")
             
             # Click the specific relationship link
-            rel_link = rel_container.locator(f"a:has-text('{rel}'), span:has-text('{rel}')").first
-            if rel_link.is_visible():
-                rel_link.click()
+            rel_link = page.locator(f"a:has-text('{rel}'), span:has-text('{rel}')").first
+            # wait briefly to see if it becomes visible or attached
+            try:
+                rel_link.wait_for(state="attached", timeout=2000)
+            except Exception:
+                pass
+
+            if rel_link.is_visible() or rel_link.count() > 0:
+                try:
+                    rel_link.click(force=True)
+                except Exception:
+                    print(f"      [--] Option '{rel}' found but could not click.")
+                    continue
                 page.wait_for_timeout(2000)
                 
                 # Deal with modal
@@ -292,13 +300,14 @@ class AreaOfComplianceFormPage:
         print(f"   [>>] Selected file: {target_file}")
 
         file_input = page.locator("input[type='file']").first
-        if file_input.is_visible(timeout=5000):
-            try:
-                file_input.set_input_files(target_file)
-                print("   [OK] File upload triggered.")
-                page.wait_for_timeout(2000)
-                screenshot(page, "step_aoc_file_uploaded")
-            except Exception as e:
-                print(f"   [!!] Failed to upload file: {e}")
-        else:
-            print("   [!!] File input element not found.")
+        
+        try:
+            # File inputs are often hidden in the UI (e.g. opacity 0, display none)
+            # So wait for it to be attached to the DOM, not necessarily visible.
+            file_input.wait_for(state="attached", timeout=5000)
+            file_input.set_input_files(target_file)
+            print("   [OK] File upload triggered.")
+            page.wait_for_timeout(2000)
+            screenshot(page, "step_aoc_file_uploaded")
+        except Exception as e:
+            print(f"   [!!] Failed to upload file or element not found: {e}")
